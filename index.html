@@ -105,7 +105,7 @@
         }
 
         /* ========================================== */
-        /* STYLE KOTAK LOADING, TIMER & TOMBOL        */
+        /* STYLE KOTAK LOADING, TIMER & UNLOCK        */
         /* ========================================== */
         .timer-wrapper {
             width: 100%;
@@ -161,23 +161,86 @@
             color: #ffffff;
             z-index: 1;
         }
-        .step-btn {
+
+        /* Container tombol atas (unlock) & tombol bawah (continue) */
+        .unlock-actions {
             display: none;
-            background-color: #4285F4;
-            color: white;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 280px;
+            margin-top: 5px;
+        }
+
+        /* Tombol Atas (Link custom Anda) */
+        .unlock-link-btn {
+            width: 100%;
+            display: inline-block;
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 13px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1rem;
+            box-shadow: 0 4px 14px rgba(255, 152, 0, 0.45);
+            transition: transform 0.2s, background 0.25s, box-shadow 0.25s;
+        }
+        .unlock-link-btn:hover {
+            transform: scale(1.03);
+        }
+        .unlock-link-btn.clicked {
+            background: #2f3b4c;
+            color: #9aa7b8;
+            box-shadow: none;
+        }
+
+        .unlock-hint {
+            font-size: 0.8rem;
+            color: #b0b8c5;
+            line-height: 1.4;
+        }
+        .unlock-hint.unlocked {
+            color: #66bb6a;
+            font-weight: 600;
+        }
+
+        /* Tombol Bawah (Mati sebelum tombol atas diklik, menyala sesudahnya) */
+        .step-btn {
+            width: 100%;
             border: none;
-            padding: 14px 35px;
+            padding: 13px 20px;
             border-radius: 30px;
             font-weight: bold;
             font-size: 1.05rem;
+            transition: all 0.25s ease;
+        }
+        .step-btn:disabled {
+            background-color: #3a4052;
+            color: #7e879c;
+            cursor: not-allowed;
+            opacity: 0.7;
+            box-shadow: none;
+        }
+        .step-btn:not(:disabled) {
+            background-color: #4285F4;
+            color: #ffffff;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.4);
-            transition: transform 0.2s, background-color 0.2s;
+            opacity: 1;
+            box-shadow: 0 0 18px rgba(66, 133, 244, 0.75);
+            animation: glowPulse 1.6s ease-in-out infinite;
         }
-        .step-btn:hover {
+        .step-btn:not(:disabled):hover {
             background-color: #3367d6;
-            transform: scale(1.05);
+            transform: scale(1.03);
         }
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 12px rgba(66, 133, 244, 0.6); }
+            50% { box-shadow: 0 0 24px rgba(66, 133, 244, 0.95); }
+        }
+
+        /* Tombol Akhir (Get Link Asli) */
         .get-link-btn {
             display: none;
             background-color: #4CAF50;
@@ -353,7 +416,7 @@
             </div>
 
             <!-- ========================================== -->
-            <!-- TIMER 2 TAHAP (10 DETIK -> CONTINUE -> 10 DETIK -> GET LINK) -->
+            <!-- TIMER 2 TAHAP + TOMBOL UNLOCK ATAS/BAWAH   -->
             <!-- ========================================== -->
             <div class="timer-wrapper">
                 <div class="timer-title" id="timerStatus">Please wait...</div>
@@ -364,10 +427,23 @@
                     <span class="timer-number" id="countdown">10</span>
                 </div>
 
-                <!-- Tombol Tahap 1 -->
-                <button type="button" class="step-btn" id="step1Btn" onclick="startStage2()">Continue</button>
+                <!-- Tahap 1 Selesai: Klik tombol atas -> tombol bawah menyala -->
+                <div class="unlock-actions" id="unlockActions">
+                    <!-- GANTI LINK TOMBOL ATAS DI SINI -->
+                    <a href="https://directyp.org/4/246be8d3fb772a698ff13cf864dbe259" target="_blank" rel="noopener noreferrer" class="unlock-link-btn" id="unlockLinkBtn" onclick="unlockStep1()">
+                        Open Link to Unlock
+                    </a>
 
-                <!-- Tombol Akhir (Link Asli) -->
+                    <div class="unlock-hint" id="unlockHint">
+                        Click the button above first to unlock Continue below
+                    </div>
+
+                    <button type="button" class="step-btn" id="step1Btn" disabled onclick="startStage2()">
+                        Continue
+                    </button>
+                </div>
+
+                <!-- Tahap 2 Selesai: Tombol Link Asli -->
                 <a href="https://cdn2.vidot.site/81956a" class="get-link-btn" id="getLinkBtn">Get Link</a>
             </div>
 
@@ -453,6 +529,7 @@
 
     <script>
         let stage1Started = false;
+        let step1Unlocked = false;
         let stage2Started = false;
         let activeTimer = null;
 
@@ -491,37 +568,59 @@
             }, 1000);
         }
 
-        // Tahap 1: Loading 10 detik -> muncul tombol Continue
+        // Tahap 1: Loading 10 detik -> muncul tombol atas (link) & tombol bawah (terkunci)
         function startStage1() {
             const statusEl = document.getElementById('timerStatus');
             const subStatusEl = document.getElementById('timerSubStatus');
-            const step1Btn = document.getElementById('step1Btn');
+            const unlockActions = document.getElementById('unlockActions');
             const getLinkBtn = document.getElementById('getLinkBtn');
 
             statusEl.textContent = 'Please wait...';
             subStatusEl.textContent = 'Step 1 of 2: Preparing your page';
-            step1Btn.style.display = 'none';
+            unlockActions.style.display = 'none';
             getLinkBtn.style.display = 'none';
 
             runCountdown(10, function() {
-                statusEl.textContent = 'Click the button below to continue';
-                subStatusEl.textContent = 'Step 1 complete';
-                step1Btn.style.display = 'inline-block';
+                statusEl.textContent = 'Action required to continue';
+                subStatusEl.textContent = 'Click the orange button below to unlock';
+                unlockActions.style.display = 'flex';
             });
+        }
+
+        // Aktifkan tombol bawah setelah tombol atas diklik
+        function unlockStep1() {
+            if (step1Unlocked) return;
+            step1Unlocked = true;
+
+            const unlockLinkBtn = document.getElementById('unlockLinkBtn');
+            const unlockHint = document.getElementById('unlockHint');
+            const step1Btn = document.getElementById('step1Btn');
+            const statusEl = document.getElementById('timerStatus');
+            const subStatusEl = document.getElementById('timerSubStatus');
+
+            unlockLinkBtn.classList.add('clicked');
+            unlockLinkBtn.textContent = '✓ Link Opened';
+
+            unlockHint.textContent = 'Unlocked! You can now click Continue';
+            unlockHint.classList.add('unlocked');
+
+            step1Btn.disabled = false;
+            statusEl.textContent = 'Step 1 unlocked!';
+            subStatusEl.textContent = 'Click Continue to get your link';
         }
 
         // Tahap 2: Setelah tombol Continue diklik -> timer 10 detik -> tombol Get Link asli
         function startStage2() {
-            if (stage2Started) return;
+            if (!step1Unlocked || stage2Started) return;
             stage2Started = true;
 
             const statusEl = document.getElementById('timerStatus');
             const subStatusEl = document.getElementById('timerSubStatus');
-            const step1Btn = document.getElementById('step1Btn');
+            const unlockActions = document.getElementById('unlockActions');
             const getLinkBtn = document.getElementById('getLinkBtn');
             const spinnerRing = document.getElementById('spinnerRing');
 
-            step1Btn.style.display = 'none';
+            unlockActions.style.display = 'none';
             statusEl.textContent = 'Getting your link...';
             subStatusEl.textContent = 'Step 2 of 2: Please wait a moment';
             spinnerRing.style.borderTopColor = '#4CAF50';
